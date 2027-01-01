@@ -106,6 +106,11 @@ export async function renameCategory(id: string, name: string): Promise<boolean>
   }
 }
 
+export async function reorderCategories(ids: string[]): Promise<void> {
+  await request('/api/categories/order', { method: 'PUT', body: { ids } });
+  notifyDataChanged();
+}
+
 /** Delete a category, moving its transactions and shortcuts to `reassignToId`. */
 export async function deleteCategory(id: string, reassignToId: string): Promise<void> {
   await request(`/api/categories/${id}`, { method: 'DELETE', body: { reassignToId } });

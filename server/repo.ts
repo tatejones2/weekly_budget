@@ -296,6 +296,16 @@ export async function renameCategory(userId: string, id: string, name: string): 
   }
 }
 
+/** Number categories in the order given. Any not listed keep their number, so one just added elsewhere stays last. */
+export async function reorderCategories(userId: string, ids: string[]): Promise<void> {
+  await pool.query(
+    `UPDATE categories c SET sort_order = o.position - 1
+     FROM unnest($2::text[]) WITH ORDINALITY AS o(id, position)
+     WHERE c.user_id = $1 AND c.id = o.id`,
+    [userId, ids],
+  );
+}
+
 /** Delete a category, moving its transactions and shortcuts to `reassignToId`. */
 export async function deleteCategory(userId: string, id: string, reassignToId: string): Promise<void> {
   if (id === reassignToId) return;

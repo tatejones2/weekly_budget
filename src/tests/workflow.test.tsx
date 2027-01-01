@@ -8,6 +8,7 @@ import * as repo from '../../server/repo.ts';
 import { DataProvider, useDataState } from '../app/DataProvider';
 import { ToastProvider } from '../app/Toasts';
 import { ExpenseForm } from '../features/expenses/ExpenseForm';
+import { CategoriesSection } from '../features/settings/CategoriesSection';
 import type { PurchaseTemplate } from '../db/types';
 import { todayInZone } from '../lib/dates';
 
@@ -174,6 +175,19 @@ describe('Add expense workflows (against the real server)', () => {
     expect(await screen.findByText('Use at most two decimal places.')).toBeInTheDocument();
     const data = await (await fetch('/api/data')).json();
     expect(data.expenses).toHaveLength(0);
+  });
+
+  it('reorders categories with the arrow keys and saves the result', async () => {
+    const Categories = () => (useDataState().status === 'ready' ? <CategoriesSection /> : null);
+    const user = userEvent.setup();
+    render(<ToastProvider><DataProvider><Categories /></DataProvider></ToastProvider>);
+    (await screen.findByRole('button', { name: 'Reorder Dining' })).focus();
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}');
+    await waitFor(async () => {
+      const data = await (await fetch('/api/data')).json();
+      expect(data.categories.slice(0, 3).map((c: any) => c.name)).toEqual(['Groceries', 'Dining', 'Gas / Transportation']);
+    });
+    expect(screen.getAllByRole('button', { name: /^Reorder/ })[1]).toHaveAccessibleName('Reorder Dining');
   });
 
   it('blocks dates before the tracking start', async () => {

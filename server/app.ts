@@ -217,6 +217,17 @@ app.post('/api/categories', async (request: AuthedRequest, response) => {
   }
 });
 
+app.put('/api/categories/order', async (request: AuthedRequest, response) => {
+  try {
+    const { ids } = z.object({ ids: z.array(z.string().min(1)).min(1) }).parse(request.body);
+    await repo.reorderCategories(request.user!.id, ids);
+    response.status(204).end();
+  } catch (error) {
+    if (handleZodError(error, response)) return;
+    response.status(500).json({ message: 'Could not reorder categories.' });
+  }
+});
+
 app.patch('/api/categories/:id', async (request: AuthedRequest<{ id: string }>, response) => {
   try {
     const { name } = z.object({ name: z.string().min(1).max(40) }).parse(request.body);

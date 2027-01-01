@@ -93,6 +93,20 @@ describe('repo (server)', () => {
     expect(await repo.addCategory(userId, 'dining')).toBeNull();
   });
 
+  it('reorders categories for one user only, and keeps an unlisted new one last', async () => {
+    const a = await createTestUser();
+    const b = await createTestUser();
+    await seed(a);
+    await seed(b);
+    const names = async (id: string) => (await repo.getAppData(id))!.categories.map((c) => c.id);
+    const original = await names(a);
+    const added = await repo.addCategory(a, 'Golf');
+    const reversed = [...original].reverse();
+    await repo.reorderCategories(a, reversed);
+    expect(await names(a)).toEqual([...reversed, added!.id]);
+    expect(await names(b)).toEqual(original);
+  });
+
   it('deleting a template leaves purchases intact (FK sets template_id to null)', async () => {
     const userId = await createTestUser();
     const tpl = await seed(userId);
